@@ -2,7 +2,7 @@
 Contributors: hivepress
 Tags: hivepress, messages, directory, listings, classifieds
 Requires at least: 5.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.4.1
 License: GPLv3
@@ -14,7 +14,7 @@ Allow users to send private messages.
 
 HivePress Messages is an extension for [HivePress](https://wordpress.org/plugins/hivepress/) plugin. It allows users to send private messages.
 
-[Demo](https://listinghive.hivepress.io/) | [Docs](https://help.hivepress.io/) | [Support](https://community.hivepress.io/)
+[Demo](https://listinghive.hivepress.io/) | [Docs](https://docs.hivepress.io/extensions/messages/) | [Support](https://community.hivepress.io/)
 
 == Changelog ==
 
