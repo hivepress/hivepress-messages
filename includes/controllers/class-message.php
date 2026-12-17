@@ -120,7 +120,7 @@ final class Message extends Controller {
 		}
 
 		// Check permissions.
-		if ( ! current_user_can( 'edit_users' ) && get_current_user_id() !== $sender->get_id() ) {
+		if ( ! current_user_can( 'edit_user', $sender->get_id() ) && get_current_user_id() !== $sender->get_id() ) {
 			return hp\rest_error( 403 );
 		}
 
