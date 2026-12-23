@@ -22,15 +22,15 @@ return [
 
 				'fields' => [
 					'message_allow_attachment' => [
-						'label'       => esc_html__( 'Attachments', 'hivepress-messages' ),
-						'caption'     => esc_html__( 'Allow file attachments', 'hivepress-messages' ),
+						'label'       => hivepress()->translator->get_string( 'attachments' ),
+						'caption'     => hivepress()->translator->get_string( 'allow_file_attachments' ),
 						'description' => esc_html__( 'Check this option to allow users to attach files to messages.', 'hivepress-messages' ),
 						'type'        => 'checkbox',
 						'_order'      => 10,
 					],
 
 					'message_attachment_types' => [
-						'label'    => esc_html__( 'Allowed File Types', 'hivepress-messages' ),
+						'label'    => hivepress()->translator->get_string( 'allowed_file_types' ),
 						'type'     => 'select',
 						'options'  => 'mime_types',
 						'multiple' => true,

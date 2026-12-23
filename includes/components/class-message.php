@@ -139,11 +139,15 @@ final class Message extends Component {
 		if ( $message->get_listing__id() ) {
 
 			/* translators: %s: listing title. */
-			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New reply to "%s"', 'hivepress-messages' ) ), $message->get_listing__title() );
+			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New reply to "%s"', 'hivepress-messages' ) ), '%listing_title%' );
+
+			$email_args['tokens']['listing_title'] = $message->get_listing__title();
 		} else {
 
 			/* translators: %s: sender name. */
-			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New message from %s', 'hivepress-messages' ) ), $sender->get_display_name() );
+			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New message from %s', 'hivepress-messages' ) ), '%sender_name%' );
+
+			$email_args['tokens']['sender_name'] = $sender->get_display_name();
 		}
 
 		// Send email.
@@ -211,7 +215,7 @@ final class Message extends Component {
 
 		// Add attachment field.
 		$form['fields']['attachment'] = [
-			'label'     => esc_html__( 'Attachment', 'hivepress-messages' ),
+			'label'     => hivepress()->translator->get_string( 'attachment' ),
 			'type'      => 'attachment_upload',
 			'formats'   => $formats,
 			'protected' => true,
@@ -250,8 +254,8 @@ final class Message extends Component {
 
 		if ( $time > time() ) {
 
-			// @todo replace with the HivePress scheduler once it can skip the scheduled check.
-			as_schedule_single_action( $time, 'hivepress/v1/models/message/notify', [ $sender_id, $recipient_id ], 'hivepress' );
+			// Schedule another check.
+			hivepress()->scheduler->add_action( 'hivepress/v1/models/message/notify', [ $sender_id, $recipient_id ], $time, null, false );
 
 			return;
 		}
@@ -309,38 +313,6 @@ final class Message extends Component {
 				wp_delete_comment( $message_id, true );
 			}
 		}
-
-		// Delete message drafts.
-		// @deprecated since version 1.4.1.
-		if ( get_option( 'hp_message_allow_attachment' ) ) {
-			Models\Message::query()->filter(
-				[
-					'recipient' => 0,
-				]
-			)->set_args(
-				[
-					'meta_query' => [
-						[
-							'key'     => 'hp_drafted',
-							'compare' => 'NOT EXISTS',
-						],
-					],
-				]
-			)->limit( 100 )
-			->delete();
-		}
-
-		// Delete message cache.
-		if ( get_option( 'hp_message_allow_monitoring' ) ) {
-			foreach ( get_users(
-				[
-					'role'   => 'administrator',
-					'fields' => 'ids',
-				]
-			) as $user_id ) {
-				hivepress()->cache->delete_user_cache( $user_id, null, 'models/message' );
-			}
-		}
 	}
 
 	/**
@@ -388,15 +360,22 @@ final class Message extends Component {
 			return;
 		}
 
+		// Get monitoring flag.
+		$is_monitoring = current_user_can( 'manage_options' ) && get_option( 'hp_message_allow_monitoring' );
+
 		// Get cached thread IDs.
-		$thread_ids = hivepress()->cache->get_user_cache( get_current_user_id(), 'thread_ids', 'models/message' );
+		if ( $is_monitoring ) {
+			$thread_ids = hivepress()->cache->get_cache( 'monitoring_thread_ids', 'models/message' );
+		} else {
+			$thread_ids = hivepress()->cache->get_user_cache( get_current_user_id(), 'thread_ids', 'models/message' );
+		}
 
 		if ( is_null( $thread_ids ) ) {
 
 			// Get thread query.
 			$thread_query = null;
 
-			if ( get_option( 'hp_message_allow_monitoring' ) && current_user_can( 'manage_options' ) ) {
+			if ( $is_monitoring ) {
 				$thread_query = $wpdb->prepare(
 					"SELECT MAX(comment_ID) AS comment_ID FROM {$wpdb->comments}
 					WHERE comment_type = %s AND comment_karma != 0
@@ -427,7 +406,11 @@ final class Message extends Component {
 
 			// Cache thread IDs.
 			if ( count( $thread_ids ) <= 1000 ) {
-				hivepress()->cache->set_user_cache( get_current_user_id(), 'thread_ids', 'models/message', $thread_ids );
+				if ( $is_monitoring ) {
+					hivepress()->cache->set_cache( 'monitoring_thread_ids', 'models/message', $thread_ids );
+				} else {
+					hivepress()->cache->set_user_cache( get_current_user_id(), 'thread_ids', 'models/message', $thread_ids );
+				}
 			}
 		}
 
