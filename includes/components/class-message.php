@@ -314,26 +314,6 @@ final class Message extends Component {
 			}
 		}
 
-		// Delete message drafts.
-		// @deprecated since version 1.4.1.
-		if ( get_option( 'hp_message_allow_attachment' ) ) {
-			Models\Message::query()->filter(
-				[
-					'recipient' => 0,
-				]
-			)->set_args(
-				[
-					'meta_query' => [
-						[
-							'key'     => 'hp_drafted',
-							'compare' => 'NOT EXISTS',
-						],
-					],
-				]
-			)->limit( 100 )
-			->delete();
-		}
-
 		// Delete message cache.
 		if ( get_option( 'hp_message_allow_monitoring' ) ) {
 			foreach ( get_users(
