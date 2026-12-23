@@ -4,7 +4,7 @@
  * Description: Allow users to send private messages.
  * Requires at least: 5.7
  * Requires PHP: 7.4
- * Version: 1.4.1
+ * Version: 1.4.2
  * Author: HivePress
  * Author URI: https://hivepress.io/
  * License: GPLv3
