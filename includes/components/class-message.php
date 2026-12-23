@@ -139,11 +139,15 @@ final class Message extends Component {
 		if ( $message->get_listing__id() ) {
 
 			/* translators: %s: listing title. */
-			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New reply to "%s"', 'hivepress-messages' ) ), $message->get_listing__title() );
+			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New reply to "%s"', 'hivepress-messages' ) ), '%listing_title%' );
+
+			$email_args['tokens']['listing_title'] = $message->get_listing__title();
 		} else {
 
 			/* translators: %s: sender name. */
-			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New message from %s', 'hivepress-messages' ) ), $sender->get_display_name() );
+			$email_args['subject'] = sprintf( hp\sanitize_html( __( 'New message from %s', 'hivepress-messages' ) ), '%sender_name%' );
+
+			$email_args['tokens']['sender_name'] = $sender->get_display_name();
 		}
 
 		// Send email.
@@ -211,7 +215,7 @@ final class Message extends Component {
 
 		// Add attachment field.
 		$form['fields']['attachment'] = [
-			'label'     => esc_html__( 'Attachment', 'hivepress-messages' ),
+			'label'     => hivepress()->translator->get_string( 'attachment' ),
 			'type'      => 'attachment_upload',
 			'formats'   => $formats,
 			'protected' => true,
@@ -250,8 +254,8 @@ final class Message extends Component {
 
 		if ( $time > time() ) {
 
-			// @todo replace with the HivePress scheduler once it can skip the scheduled check.
-			as_schedule_single_action( $time, 'hivepress/v1/models/message/notify', [ $sender_id, $recipient_id ], 'hivepress' );
+			// Schedule another check.
+			hivepress()->scheduler->add_action( 'hivepress/v1/models/message/notify', [ $sender_id, $recipient_id ], $time, null, false );
 
 			return;
 		}
