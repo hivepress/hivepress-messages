@@ -313,18 +313,6 @@ final class Message extends Component {
 				wp_delete_comment( $message_id, true );
 			}
 		}
-
-		// Delete message cache.
-		if ( get_option( 'hp_message_allow_monitoring' ) ) {
-			foreach ( get_users(
-				[
-					'role'   => 'administrator',
-					'fields' => 'ids',
-				]
-			) as $user_id ) {
-				hivepress()->cache->delete_user_cache( $user_id, null, 'models/message' );
-			}
-		}
 	}
 
 	/**
@@ -372,15 +360,22 @@ final class Message extends Component {
 			return;
 		}
 
+		// Get monitoring flag.
+		$is_monitoring = current_user_can( 'manage_options' ) && get_option( 'hp_message_allow_monitoring' );
+
 		// Get cached thread IDs.
-		$thread_ids = hivepress()->cache->get_user_cache( get_current_user_id(), 'thread_ids', 'models/message' );
+		if ( $is_monitoring ) {
+			$thread_ids = hivepress()->cache->get_cache( 'monitoring_thread_ids', 'models/message' );
+		} else {
+			$thread_ids = hivepress()->cache->get_user_cache( get_current_user_id(), 'thread_ids', 'models/message' );
+		}
 
 		if ( is_null( $thread_ids ) ) {
 
 			// Get thread query.
 			$thread_query = null;
 
-			if ( get_option( 'hp_message_allow_monitoring' ) && current_user_can( 'manage_options' ) ) {
+			if ( $is_monitoring ) {
 				$thread_query = $wpdb->prepare(
 					"SELECT MAX(comment_ID) AS comment_ID FROM {$wpdb->comments}
 					WHERE comment_type = %s AND comment_karma != 0
@@ -411,7 +406,11 @@ final class Message extends Component {
 
 			// Cache thread IDs.
 			if ( count( $thread_ids ) <= 1000 ) {
-				hivepress()->cache->set_user_cache( get_current_user_id(), 'thread_ids', 'models/message', $thread_ids );
+				if ( $is_monitoring ) {
+					hivepress()->cache->set_cache( 'monitoring_thread_ids', 'models/message', $thread_ids );
+				} else {
+					hivepress()->cache->set_user_cache( get_current_user_id(), 'thread_ids', 'models/message', $thread_ids );
+				}
 			}
 		}
 
